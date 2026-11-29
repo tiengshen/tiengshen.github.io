@@ -1,0 +1,3169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tuition Session Logger & Fee Calculator</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & RESET (100% Self-Contained, Zero External Dependencies)
+       ========================================================================= */
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-input: #f8fafc;
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --indigo-50: #eef2ff;
+      --indigo-100: #e0e7ff;
+      --indigo-200: #c7d2fe;
+      --indigo-600: #4f46e5;
+      --indigo-700: #4338ca;
+      --indigo-900: #312e81;
+
+      --emerald-50: #ecfdf5;
+      --emerald-100: #d1fae5;
+      --emerald-200: #a7f3d0;
+      --emerald-600: #059669;
+      --emerald-700: #047857;
+      --emerald-800: #065f46;
+
+      --amber-50: #fffbeb;
+      --amber-100: #fef3c7;
+      --amber-200: #fde68a;
+      --amber-600: #d97706;
+      --amber-700: #b45309;
+
+      --rose-50: #fff1f2;
+      --rose-100: #ffe4e6;
+      --rose-200: #fecdd3;
+      --rose-600: #e11d48;
+      --rose-700: #be123c;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-xl: 0 20px 25px -5px rgba(15, 23, 42, 0.14), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .svg-icon {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex-shrink: 0;
+    }
+
+    .svg-icon-sm {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* =========================================================================
+       2. HEADER & LAYOUT
+       ========================================================================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .header-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 16px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: var(--indigo-600);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-xs);
+      flex-shrink: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .brand-subtitle {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .storage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--emerald-50);
+      color: var(--emerald-700);
+      border: 1px solid var(--emerald-200);
+    }
+
+    .storage-pill.sandbox {
+      background: var(--amber-50);
+      color: var(--amber-700);
+      border-color: var(--amber-200);
+    }
+
+    .storage-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald-600);
+    }
+
+    .storage-pill.sandbox .storage-dot {
+      background: var(--amber-600);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .main-container {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* =========================================================================
+       3. CARDS, BUTTONS & FORM CONTROLS
+       ========================================================================= */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .card-padded {
+      padding: 20px;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .section-desc {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: #fff;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-sm {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-lg {
+      height: 44px;
+      padding: 0 20px;
+      font-size: 14px;
+    }
+
+    .btn-primary {
+      background: var(--indigo-600);
+      border-color: var(--indigo-600);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--indigo-700);
+      border-color: var(--indigo-700);
+    }
+
+    .btn-emerald {
+      background: var(--emerald-600);
+      border-color: var(--emerald-600);
+      color: #fff;
+    }
+
+    .btn-emerald:hover {
+      background: var(--emerald-700);
+      border-color: var(--emerald-700);
+    }
+
+    .btn-danger {
+      background: var(--rose-600);
+      border-color: var(--rose-600);
+      color: #fff;
+    }
+
+    .btn-danger:hover {
+      background: var(--rose-700);
+      border-color: var(--rose-700);
+    }
+
+    .btn-danger-soft {
+      background: var(--rose-50);
+      border-color: var(--rose-200);
+      color: var(--rose-700);
+    }
+
+    .btn-danger-soft:hover {
+      background: var(--rose-100);
+    }
+
+    .btn-indigo-soft {
+      background: var(--indigo-50);
+      border-color: var(--indigo-200);
+      color: var(--indigo-700);
+    }
+
+    .btn-indigo-soft:hover {
+      background: var(--indigo-100);
+    }
+
+    .rate-badge {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--indigo-50);
+      color: var(--indigo-700);
+    }
+
+    .fee-preview-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      background: var(--emerald-50);
+      border: 1px solid var(--emerald-200);
+      color: var(--emerald-800);
+      font-size: 13px;
+    }
+
+    .fee-preview-box strong {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    /* Quick Logger Grid */
+    .logger-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 768px) {
+      .logger-grid {
+        grid-template-columns: 4fr 5fr 3fr;
+      }
+      .card-padded {
+        padding: 24px;
+      }
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .label-row .field-label {
+      margin-bottom: 0;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--indigo-600);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .link-btn:hover {
+      color: var(--indigo-700);
+      text-decoration: underline;
+    }
+
+    .input-control {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 500;
+      transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input-control:focus {
+      outline: none;
+      background: #fff;
+      border-color: var(--indigo-600);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .day-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .day-pill {
+      font-weight: 700;
+      color: var(--indigo-700);
+      background: var(--indigo-50);
+      padding: 2px 10px;
+      border-radius: 6px;
+    }
+
+    /* Student Selector Pills */
+    .student-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .student-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: #fff;
+      text-align: left;
+      transition: all 0.15s;
+      min-width: 0;
+    }
+
+    .student-pill:hover {
+      background: var(--bg-page);
+    }
+
+    .student-pill.active {
+      border-color: var(--indigo-600);
+      background: var(--indigo-50);
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
+    }
+
+    .student-pill-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .student-pill.active .student-pill-name {
+      color: var(--indigo-900);
+    }
+
+    .student-pill-parent {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 2px;
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .student-pill.active .student-pill-parent {
+      color: var(--indigo-600);
+    }
+
+    .same-day-btn {
+      margin-top: 8px;
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--indigo-600);
+      background: var(--indigo-50);
+      color: var(--indigo-700);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .same-day-btn:hover {
+      background: var(--indigo-100);
+    }
+
+    .same-day-btn.active {
+      border-style: solid;
+      background: var(--indigo-600);
+      color: #fff;
+    }
+
+    /* Duration Selector */
+    .hours-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .hour-btn {
+      height: 42px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: #fff;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+
+    .hour-btn:hover {
+      background: var(--bg-page);
+    }
+
+    .hour-btn.active {
+      background: var(--indigo-600);
+      border-color: var(--indigo-600);
+      color: #fff;
+    }
+
+    .custom-hrs-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .custom-hrs-wrap input {
+      height: 38px;
+      padding-right: 38px;
+    }
+
+    .custom-hrs-suffix {
+      position: absolute;
+      right: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .logger-footer {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .logger-footer {
+        flex-direction: row;
+        align-items: center;
+      }
+      .logger-footer .note-wrap {
+        flex: 1;
+      }
+    }
+
+    /* =========================================================================
+       4. MONTHLY BILLING SUMMARY CARDS
+       ========================================================================= */
+    .month-nav {
+      display: inline-flex;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .month-nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 32px;
+      padding: 0 10px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .month-nav-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .month-picker-input {
+      border: none;
+      background: transparent;
+      padding: 0 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .month-picker-input:focus {
+      outline: none;
+    }
+
+    .parent-cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 768px) {
+      .parent-cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .parent-card {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .parent-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .parent-eyebrow {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .parent-name {
+      margin: 2px 0 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .parent-students {
+      margin: 2px 0 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--indigo-600);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid;
+      transition: background-color 0.15s;
+    }
+
+    .status-pill.unpaid {
+      background: var(--amber-50);
+      color: var(--amber-700);
+      border-color: var(--amber-200);
+    }
+
+    .status-pill.unpaid:hover {
+      background: var(--amber-100);
+    }
+
+    .status-pill.paid {
+      background: var(--emerald-50);
+      color: var(--emerald-700);
+      border-color: var(--emerald-200);
+    }
+
+    .status-pill.paid:hover {
+      background: var(--emerald-100);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .status-pill.unpaid .status-dot {
+      background: var(--amber-600);
+    }
+
+    .status-pill.paid .status-dot {
+      background: var(--emerald-600);
+    }
+
+    .metrics-box {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-page);
+      border: 1px solid var(--bg-subtle);
+    }
+
+    .metric-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .metric-value.highlight {
+      color: var(--indigo-600);
+    }
+
+    .subtotals-list {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .subtotal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .subtotal-name {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .subtotal-name span {
+      color: var(--text-muted);
+    }
+
+    .subtotal-val {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .parent-card-footer {
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .billing-month-tag {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       5. SESSION HISTORY TABLE & MOBILE LIST
+       ========================================================================= */
+    .history-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--bg-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .count-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: var(--radius-full);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    .history-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .segmented-control {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: var(--radius-md);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .seg-btn.active {
+      background: #fff;
+      color: var(--text-main);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .select-compact {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .table-wrap {
+      display: none;
+      overflow-x: auto;
+    }
+
+    @media (min-width: 640px) {
+      .table-wrap {
+        display: block;
+      }
+      .mobile-list {
+        display: none;
+      }
+    }
+
+    table.session-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .session-table th {
+      padding: 12px 16px;
+      background: var(--bg-page);
+      border-bottom: 1px solid var(--border-color);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .session-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--bg-subtle);
+      font-size: 14px;
+      vertical-align: middle;
+    }
+
+    .session-table tr:hover td {
+      background: var(--bg-page);
+    }
+
+    .student-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--indigo-50);
+      color: var(--indigo-700);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .icon-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+
+    .icon-action-btn:hover {
+      background: var(--indigo-50);
+      color: var(--indigo-600);
+    }
+
+    .icon-action-btn.delete:hover {
+      background: var(--rose-50);
+      color: var(--rose-600);
+    }
+
+    .mobile-session-item {
+      padding: 16px;
+      border-bottom: 1px solid var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .empty-state {
+      padding: 48px 20px;
+      text-align: center;
+    }
+
+    .empty-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+    }
+
+    /* =========================================================================
+       6. MODALS, TOGGLE SWITCHES & TOAST
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: #fff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xl);
+      width: 100%;
+      max-width: 500px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-box.sm {
+      max-width: 400px;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-header.emerald {
+      background: var(--emerald-600);
+      color: #fff;
+      border-bottom: none;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-subtitle {
+      margin: 2px 0 0;
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .modal-close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      color: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close-btn:hover {
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--bg-subtle);
+      background: var(--bg-page);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Toggle Switch */
+    .toggle-panel {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-page);
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toggle-label-title {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .toggle-label-sub {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--border-strong);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 2px;
+      bottom: 2px;
+      background-color: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--emerald-600);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    .wa-textarea {
+      width: 100%;
+      min-height: 250px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13.5px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+
+    .wa-textarea:focus {
+      outline: none;
+      background: #fff;
+      border-color: var(--emerald-600);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .restore-option-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: #fff;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: all 0.15s;
+    }
+
+    .restore-option-btn:hover {
+      background: var(--bg-page);
+      border-color: var(--indigo-600);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      transform: translateY(80px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #34d399;
+      flex-shrink: 0;
+    }
+
+    .toast-dot.error {
+      background: #fb7185;
+    }
+
+    .toast-dot.info {
+      background: #38bdf8;
+    }
+
+    @media (max-width: 639px) {
+      .hide-xs {
+        display: none;
+      }
+      .header-inner {
+        padding: 0 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-wrap">
+        <div class="brand-logo" aria-hidden="true">
+          <svg class="svg-icon" viewBox="0 0 24 24">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">Tuition Tracker</h1>
+            <span id="storageStatusPill" class="storage-pill">
+              <span class="storage-dot"></span>
+              <span id="storageStatusText">Saved Locally</span>
+            </span>
+          </div>
+          <p class="brand-subtitle hide-xs">Session Logger &amp; Monthly Parent Billing</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="headerBackupBtn" type="button" class="btn btn-sm" title="Download JSON Backup">
+          <svg class="svg-icon svg-icon-sm" style="color: var(--indigo-600);" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Backup<span class="hide-xs"> JSON</span></span>
+        </button>
+
+        <button id="headerRestoreBtn" type="button" class="btn btn-sm" title="Restore from JSON Backup">
+          <svg class="svg-icon svg-icon-sm" style="color: var(--emerald-600);" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span>Restore<span class="hide-xs"> JSON</span></span>
+        </button>
+
+        <input type="file" id="restoreJsonFileInput" accept=".json,application/json" class="hidden" />
+
+        <button id="openSettingsBtn" type="button" class="btn btn-sm" title="Settings & Data">
+          <svg class="svg-icon svg-icon-sm" style="color: var(--text-muted);" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span class="hide-xs">Settings</span>
+          <span id="headerRateBadge" class="rate-badge">RM 75/hr</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-container">
+
+    <!-- 1. Quick Log Entry Card -->
+    <section class="card card-padded" aria-labelledby="quick-log-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="quick-log-heading" class="section-title">Log a Tuition Session</h2>
+          <p class="section-desc">Pick the date, student, and duration to record a lesson.</p>
+        </div>
+        <div class="fee-preview-box">
+          <span>Session Fee:</span>
+          <strong id="liveFeePreview">1 hr × RM 75 = RM 75</strong>
+        </div>
+      </div>
+
+      <form id="sessionForm">
+        <div class="logger-grid">
+          <!-- 1. Lesson Date -->
+          <div>
+            <label for="sessionDate" class="field-label">1. Lesson Date</label>
+            <input type="date" id="sessionDate" class="input-control" required />
+            <div class="day-row">
+              <span>Day of week:</span>
+              <span id="dayOfWeekBadge" class="day-pill">Sun</span>
+            </div>
+          </div>
+
+          <!-- 2. Select Student -->
+          <div>
+            <div class="label-row">
+              <label class="field-label">2. Select Student</label>
+              <button type="button" id="toggleAddStudentBtn" class="link-btn">+ Add Student</button>
+            </div>
+            <div id="studentButtonsContainer" class="student-grid"></div>
+            <button type="button" id="logBothSistersBtn" class="same-day-btn">
+              <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+              <span>Chloe + Chassie (Same Day)</span>
+            </button>
+            <input type="hidden" id="selectedStudentInput" value="Kingsley" />
+          </div>
+
+          <!-- 3. Duration -->
+          <div>
+            <label class="field-label">3. Duration (Hours)</label>
+            <div class="hours-grid">
+              <button type="button" data-hours="1" class="hour-btn active">1.0 hr</button>
+              <button type="button" data-hours="1.5" class="hour-btn">1.5 hrs</button>
+              <button type="button" data-hours="2" class="hour-btn">2.0 hrs</button>
+            </div>
+            <div class="custom-hrs-wrap">
+              <input type="number" id="customHoursInput" class="input-control" step="0.5" min="0.5" max="12" value="1" placeholder="Custom" />
+              <span class="custom-hrs-suffix">hrs</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="logger-footer">
+          <div class="note-wrap">
+            <input type="text" id="sessionNote" class="input-control" placeholder="Optional topic or note (e.g., Algebra revision, Essay practice)..." />
+          </div>
+          <button type="submit" id="saveSessionBtn" class="btn btn-primary btn-lg">
+            <svg class="svg-icon" viewBox="0 0 24 24">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/>
+              <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            <span>Save Session</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2. Monthly Parent Billing Summary -->
+    <section aria-labelledby="billing-summary-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="billing-summary-heading" class="section-title">Monthly Parent Billing Summary</h2>
+          <p class="section-desc">Accumulated tuition fees grouped by parent for invoice collection.</p>
+        </div>
+
+        <div class="month-nav">
+          <button type="button" id="prevMonthBtn" class="month-nav-btn" aria-label="Previous Month">
+            <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Prev</span>
+          </button>
+          <input type="month" id="monthPickerInput" class="month-picker-input" aria-label="Select Billing Month" />
+          <button type="button" id="nextMonthBtn" class="month-nav-btn" aria-label="Next Month">
+            <span>Next</span>
+            <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="parentCardsGrid" class="parent-cards-grid"></div>
+    </section>
+
+    <!-- 3. Session History Log -->
+    <section class="card" aria-labelledby="history-heading">
+      <div class="history-header">
+        <div>
+          <h2 id="history-heading" class="section-title" style="display:inline;">Session History Log</h2>
+          <span id="logCountBadge" class="count-badge">0 sessions</span>
+          <p class="section-desc">Detailed record of classes taught, sorted newest first.</p>
+        </div>
+
+        <div class="history-controls">
+          <div class="segmented-control">
+            <button type="button" id="filterSelectedMonthBtn" class="seg-btn active">Selected Month</button>
+            <button type="button" id="filterAllMonthsBtn" class="seg-btn">All Months</button>
+          </div>
+
+          <select id="studentFilterSelect" class="select-compact" aria-label="Filter by Student">
+            <option value="ALL">All Students</option>
+          </select>
+
+          <button type="button" id="exportCsvBtn" class="btn btn-sm">
+            <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="session-table">
+          <thead>
+            <tr>
+              <th>Date &amp; Day</th>
+              <th>Student</th>
+              <th>Parent</th>
+              <th>Duration</th>
+              <th>Fee (RM)</th>
+              <th>Notes</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="sessionTableBody"></tbody>
+        </table>
+      </div>
+
+      <div id="sessionMobileList" class="mobile-list"></div>
+
+      <div id="emptyHistoryState" class="empty-state hidden">
+        <div class="empty-icon-box">
+          <svg class="svg-icon" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+        </div>
+        <h3 style="margin:0; font-size:15px; font-weight:700;">No tuition sessions recorded yet</h3>
+        <p style="margin:6px auto 0; font-size:13px; color:var(--text-muted); max-width:340px;">
+          Use the quick logger above to add a lesson for Kingsley, Chloe, or Chassie, or load sample data in Settings.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================================
+       MODALS
+       ========================================================================= -->
+
+  <!-- WhatsApp Invoice Modal -->
+  <div id="whatsappModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header emerald">
+        <div>
+          <h3 id="waModalTitle" class="modal-title">WhatsApp Tuition Invoice</h3>
+          <p id="waModalSubtitle" class="modal-subtitle">Ready to copy or send directly</p>
+        </div>
+        <button type="button" id="closeWaModalBtn" class="modal-close-btn" aria-label="Close">
+          <svg class="svg-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="toggle-panel">
+          <div id="waBreakdownToggleRow" class="toggle-row hidden">
+            <div>
+              <span class="toggle-label-title">Show Chloe / Chassie Breakdown</span>
+              <span class="toggle-label-sub">Append individual student dates &amp; subtotals</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="waBreakdownSwitch" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <span class="toggle-label-title">Include Bank Details</span>
+              <span id="waBankSummarySub" class="toggle-label-sub">OCBC Bank · 7062293092 · Hiew Tieng Shen</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <button type="button" id="editBankFromWaBtn" class="link-btn">Edit</button>
+              <label class="switch">
+                <input type="checkbox" id="waIncludeBankSwitch" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="label-row">
+            <label for="waMessageTextarea" class="field-label">Message Preview (Editable)</label>
+            <button type="button" id="regenerateWaBtn" class="link-btn">Reset Template</button>
+          </div>
+          <textarea id="waMessageTextarea" class="wa-textarea"></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="copyWaMessageBtn" class="btn">
+          <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          <span id="copyWaBtnText">Copy Message</span>
+        </button>
+        <a id="openWhatsappDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-emerald">
+          <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+          <span>Open in WhatsApp</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restore JSON Strategy Modal -->
+  <div id="restoreJsonModal" class="modal-backdrop hidden">
+    <div class="modal-box sm">
+      <div class="modal-header">
+        <h3 class="modal-title">Restore JSON Backup</h3>
+        <button type="button" id="closeRestoreModalBtn" class="modal-close-btn" aria-label="Close">
+          <svg class="svg-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="toggle-panel" style="gap:4px;">
+          <strong id="restoreSummaryTitle" style="font-size:13px;">Backup file validated</strong>
+          <span id="restoreSummaryDetails" style="font-size:12px; color:var(--text-secondary);">Contains 0 sessions.</span>
+          <span id="restoreSummaryExportedAt" style="font-size:11px; color:var(--text-muted);"></span>
+        </div>
+        <p style="margin:0; font-size:13px; color:var(--text-secondary);">Choose how you want to restore this backup:</p>
+        <button type="button" id="restoreMergeBtn" class="restore-option-btn">
+          <div>
+            <strong style="display:block; font-size:14px; color:var(--indigo-900);">Merge (Recommended)</strong>
+            <span style="display:block; font-size:12px; color:var(--text-secondary); margin-top:2px;">Keep existing sessions and add only non-duplicate sessions &amp; paid statuses.</span>
+          </div>
+        </button>
+        <button type="button" id="restoreReplaceBtn" class="restore-option-btn">
+          <div>
+            <strong style="display:block; font-size:14px; color:var(--amber-700);">Replace All</strong>
+            <span style="display:block; font-size:12px; color:var(--text-secondary); margin-top:2px;">Overwrite all current sessions, paid statuses, and settings with this backup.</span>
+          </div>
+        </button>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancelRestoreBtn" class="btn btn-sm">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Data Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-box sm">
+      <div class="modal-header">
+        <h3 class="modal-title">Settings &amp; Data Management</h3>
+        <button type="button" id="closeSettingsBtn" class="modal-close-btn" aria-label="Close">
+          <svg class="svg-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="settingsForm" style="display:flex; flex-direction:column; gap:14px;">
+          <div>
+            <label for="hourlyRateInput" class="field-label">Default Hourly Rate (RM)</label>
+            <input type="number" id="hourlyRateInput" class="input-control" step="1" min="1" required />
+          </div>
+          <div>
+            <label for="bankNameInput" class="field-label">Bank Name</label>
+            <input type="text" id="bankNameInput" class="input-control" required />
+          </div>
+          <div>
+            <label for="accountNumberInput" class="field-label">Account Number</label>
+            <input type="text" id="accountNumberInput" class="input-control" required />
+          </div>
+          <div>
+            <label for="accountHolderInput" class="field-label">Account Holder Name</label>
+            <input type="text" id="accountHolderInput" class="input-control" required />
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:4px;">
+            <button type="button" id="cancelSettingsBtn" class="btn">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+          </div>
+        </form>
+
+        <div style="border-top:1px solid var(--border-color); padding-top:14px; display:flex; flex-direction:column; gap:8px;">
+          <span class="field-label" style="margin-bottom:2px;">Backup, Sample &amp; Reset</span>
+          <div class="grid-2">
+            <button type="button" id="settingsBackupBtn" class="btn btn-sm">Backup JSON</button>
+            <button type="button" id="settingsRestoreBtn" class="btn btn-sm">Restore JSON</button>
+          </div>
+          <div class="grid-2">
+            <button type="button" id="loadDemoDataBtn" class="btn btn-sm btn-indigo-soft">Load Sample Data</button>
+            <button type="button" id="clearAllDataBtn" class="btn btn-sm btn-danger-soft">Clear All Data</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Custom Student Modal -->
+  <div id="addStudentModal" class="modal-backdrop hidden">
+    <div class="modal-box sm">
+      <div class="modal-header">
+        <h3 class="modal-title">Add New Student</h3>
+        <button type="button" id="closeAddStudentBtn" class="modal-close-btn" aria-label="Close">
+          <svg class="svg-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="addStudentForm" class="modal-body">
+        <div>
+          <label for="newStudentName" class="field-label">Student Name</label>
+          <input type="text" id="newStudentName" class="input-control" required placeholder="e.g., Ryan" />
+        </div>
+        <div>
+          <label for="newStudentParent" class="field-label">Parent Name (Grouped Billing)</label>
+          <input type="text" id="newStudentParent" class="input-control" required placeholder="e.g., Tommy, Miss BB, or Mrs. Lim" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:4px;">
+          <button type="button" id="cancelAddStudentBtn" class="btn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Session Modal -->
+  <div id="editSessionModal" class="modal-backdrop hidden">
+    <div class="modal-box sm">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Tuition Session</h3>
+        <button type="button" id="closeEditSessionBtn" class="modal-close-btn" aria-label="Close">
+          <svg class="svg-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="editSessionForm" class="modal-body">
+        <input type="hidden" id="editSessionId" />
+        <div class="grid-2">
+          <div>
+            <label for="editSessionDate" class="field-label">Date</label>
+            <input type="date" id="editSessionDate" class="input-control" required />
+          </div>
+          <div>
+            <label for="editSessionStudent" class="field-label">Student</label>
+            <select id="editSessionStudent" class="input-control" required></select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="editSessionHours" class="field-label">Hours</label>
+            <input type="number" id="editSessionHours" class="input-control" step="0.5" min="0.5" max="12" required />
+          </div>
+          <div>
+            <label for="editSessionRate" class="field-label">Rate (RM/hr)</label>
+            <input type="number" id="editSessionRate" class="input-control" step="1" min="1" required />
+          </div>
+        </div>
+        <div>
+          <label for="editSessionNote" class="field-label">Note</label>
+          <input type="text" id="editSessionNote" class="input-control" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:4px;">
+          <button type="button" id="cancelEditSessionBtn" class="btn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Session</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmActionModal" class="modal-backdrop hidden">
+    <div class="modal-box sm">
+      <div class="modal-header">
+        <h3 id="confirmModalTitle" class="modal-title">Delete Session Log?</h3>
+        <button type="button" id="closeConfirmModalBtn" class="modal-close-btn" aria-label="Close">
+          <svg class="svg-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalDesc" style="margin:0; font-size:14px; color:var(--text-secondary);">Are you sure you want to remove this entry?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancelConfirmActionBtn" class="btn">Cancel</button>
+        <button type="button" id="executeConfirmActionBtn" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastNotification" class="toast" role="status" aria-live="polite">
+    <span id="toastIcon" class="toast-dot"></span>
+    <span id="toastMessage">Session saved!</span>
+  </div>
+
+  <!-- =========================================================================
+       APPLICATION JAVASCRIPT
+       ========================================================================= -->
+  <script>
+    (function () {
+      // =========================================================================
+      // 1. SAFE STORAGE HELPER (Sandboxed Iframe + GitHub Pages Compatible)
+      // =========================================================================
+      const memoryFallback = new Map();
+      let isUsingSandboxMemory = false;
+
+      const safeStorage = {
+        getItem(key) {
+          try {
+            return window.localStorage.getItem(key);
+          } catch (err) {
+            isUsingSandboxMemory = true;
+            return memoryFallback.has(key) ? memoryFallback.get(key) : null;
+          }
+        },
+        setItem(key, value) {
+          try {
+            window.localStorage.setItem(key, value);
+          } catch (err) {
+            isUsingSandboxMemory = true;
+            memoryFallback.set(key, String(value));
+          }
+        },
+        removeItem(key) {
+          try {
+            window.localStorage.removeItem(key);
+          } catch (err) {
+            isUsingSandboxMemory = true;
+            memoryFallback.delete(key);
+          }
+        }
+      };
+
+      // Probe storage availability on boot
+      (function probeStorage() {
+        try {
+          const testKey = "__tuition_storage_probe__";
+          window.localStorage.setItem(testKey, "1");
+          window.localStorage.removeItem(testKey);
+          isUsingSandboxMemory = false;
+        } catch (err) {
+          isUsingSandboxMemory = true;
+        }
+      })();
+
+      // =========================================================================
+      // 2. DATE, NUMBER & STRING HELPER FUNCTIONS
+      // =========================================================================
+      const MONTH_NAMES_FULL = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      const MONTH_NAMES_SHORT = [
+        "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+        "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
+      ];
+      const DAY_NAMES_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+      function getTodayDateString() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function getTodayMonthKey() {
+        return getTodayDateString().slice(0, 7);
+      }
+
+      function parseLocalDate(dateStr) {
+        const parts = (dateStr || "").split("-").map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return new Date();
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function getDayNameShort(dateStr) {
+        const d = parseLocalDate(dateStr);
+        return DAY_NAMES_SHORT[d.getDay()] || "";
+      }
+
+      function getDayOfMonthNumber(dateStr) {
+        const parts = (dateStr || "").split("-");
+        return parts.length === 3 ? parseInt(parts[2], 10) : 1;
+      }
+
+      function formatDisplayDate(dateStr) {
+        const parts = (dateStr || "").split("-");
+        if (parts.length !== 3) return dateStr;
+        const mIdx = parseInt(parts[1], 10) - 1;
+        const shortMonth = MONTH_NAMES_FULL[mIdx] ? MONTH_NAMES_FULL[mIdx].slice(0, 3) : parts[1];
+        return `${parts[2]} ${shortMonth} ${parts[0]}`;
+      }
+
+      function getMonthParts(monthKey) {
+        const [yStr, mStr] = (monthKey || getTodayMonthKey()).split("-");
+        const year = parseInt(yStr, 10) || new Date().getFullYear();
+        const monthNum = parseInt(mStr, 10) || 1;
+        const idx = Math.max(0, Math.min(11, monthNum - 1));
+        return {
+          year,
+          monthNum,
+          fullName: MONTH_NAMES_FULL[idx],
+          fullUpper: MONTH_NAMES_FULL[idx].toUpperCase(),
+          shortUpper: MONTH_NAMES_SHORT[idx]
+        };
+      }
+
+      function formatMonthLabel(monthKey) {
+        const p = getMonthParts(monthKey);
+        return `${p.fullName} ${p.year}`;
+      }
+
+      function shiftMonthKey(monthKey, delta) {
+        const [yStr, mStr] = (monthKey || getTodayMonthKey()).split("-");
+        const d = new Date(parseInt(yStr, 10), parseInt(mStr, 10) - 1 + delta, 1);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        return `${yyyy}-${mm}`;
+      }
+
+      function formatCleanNumber(num) {
+        const n = Number(num);
+        if (isNaN(n)) return "0";
+        return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+      }
+
+      function formatHours(hrs) {
+        const clean = formatCleanNumber(hrs);
+        return Number(hrs) === 1 ? `${clean} hr` : `${clean} hrs`;
+      }
+
+      function formatCurrency(amount) {
+        return `RM ${formatCleanNumber(amount)}`;
+      }
+
+      function generateId() {
+        return "sess_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      // =========================================================================
+      // 3. STATE & DOMAIN DEFAULTS
+      // =========================================================================
+      const STORAGE_KEYS = {
+        SESSIONS: "tuition_tracker_sessions_v1",
+        PAID_STATUS: "tuition_tracker_paid_status_v1",
+        SETTINGS: "tuition_tracker_settings_v1"
+      };
+
+      const DEFAULT_STUDENTS = [
+        { name: "Kingsley", parent: "Tommy" },
+        { name: "Chloe", parent: "Miss BB" },
+        { name: "Chassie", parent: "Miss BB" }
+      ];
+
+      const DEFAULT_SETTINGS = {
+        hourlyRate: 75,
+        bankName: "OCBC Bank",
+        accountNumber: "7062293092",
+        accountHolder: "Hiew Tieng Shen",
+        students: [...DEFAULT_STUDENTS]
+      };
+
+      const BOTH_SISTERS_KEY = "__BOTH_CHLOE_CHASSIE__";
+
+      const state = {
+        hourlyRate: DEFAULT_SETTINGS.hourlyRate,
+        bankName: DEFAULT_SETTINGS.bankName,
+        accountNumber: DEFAULT_SETTINGS.accountNumber,
+        accountHolder: DEFAULT_SETTINGS.accountHolder,
+        students: [...DEFAULT_STUDENTS],
+        sessions: [],
+        paidStatuses: {},
+        selectedStudent: "Kingsley",
+        selectedHours: 1,
+        selectedMonth: getTodayMonthKey(),
+        historyFilterMode: "MONTH",
+        historyStudentFilter: "ALL",
+        activeWaParent: null,
+        waShowBreakdown: false,
+        waIncludeBank: true,
+        pendingConfirmAction: null,
+        pendingRestoreData: null
+      };
+
+      function getParentForStudent(studentName) {
+        const norm = normalizeStudentName(studentName);
+        const found = state.students.find(s => s.name.toLowerCase() === (norm || "").toLowerCase());
+        if (found) return found.parent;
+        if ((norm || "").toLowerCase() === "kingsley") return "Tommy";
+        if (["chloe", "chassie"].includes((norm || "").toLowerCase())) return "Miss BB";
+        return "Unassigned";
+      }
+
+      function normalizeStudentName(name) {
+        if (!name || typeof name !== "string") return name;
+        const trimmed = name.trim();
+        return trimmed.toLowerCase() === "chelsea" ? "Chassie" : trimmed;
+      }
+
+      // =========================================================================
+      // 4. STORAGE PERSISTENCE & LEGACY MIGRATION
+      // =========================================================================
+      function loadFromStorage() {
+        let migratedLegacy = false;
+        try {
+          const rawSettings = safeStorage.getItem(STORAGE_KEYS.SETTINGS);
+          if (rawSettings) {
+            const parsed = JSON.parse(rawSettings);
+            if (typeof parsed.hourlyRate === "number" && parsed.hourlyRate > 0) {
+              state.hourlyRate = parsed.hourlyRate;
+            }
+            if (typeof parsed.bankName === "string" && parsed.bankName.trim()) {
+              state.bankName = parsed.bankName;
+            }
+            if (typeof parsed.accountNumber === "string" && parsed.accountNumber.trim()) {
+              state.accountNumber = parsed.accountNumber;
+            }
+            if (typeof parsed.accountHolder === "string" && parsed.accountHolder.trim()) {
+              state.accountHolder = parsed.accountHolder;
+            }
+            if (Array.isArray(parsed.students) && parsed.students.length > 0) {
+              const deduped = [];
+              parsed.students.forEach(st => {
+                if (!st || !st.name) return;
+                const normName = normalizeStudentName(st.name);
+                if (normName !== st.name) migratedLegacy = true;
+                if (!deduped.some(x => x.name.toLowerCase() === normName.toLowerCase())) {
+                  deduped.push({ name: normName, parent: st.parent || "Unassigned" });
+                }
+              });
+              state.students = deduped;
+            }
+          }
+
+          const rawPaid = safeStorage.getItem(STORAGE_KEYS.PAID_STATUS);
+          if (rawPaid) {
+            const parsedPaid = JSON.parse(rawPaid);
+            if (parsedPaid && typeof parsedPaid === "object") {
+              state.paidStatuses = parsedPaid;
+            }
+          }
+
+          const rawSessions = safeStorage.getItem(STORAGE_KEYS.SESSIONS);
+          if (rawSessions) {
+            const parsedSessions = JSON.parse(rawSessions);
+            if (Array.isArray(parsedSessions)) {
+              state.sessions = parsedSessions.map(s => {
+                const normStudent = normalizeStudentName(s.student);
+                if (normStudent !== s.student) migratedLegacy = true;
+                return { ...s, student: normStudent };
+              });
+            }
+          }
+        } catch (err) {
+          console.error("Storage parse error:", err);
+        }
+
+        sortSessionsInPlace();
+        if (migratedLegacy) {
+          saveSettingsToStorage();
+          saveSessionsToStorage();
+        }
+      }
+
+      function saveSessionsToStorage() {
+        safeStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
+      }
+
+      function savePaidStatusToStorage() {
+        safeStorage.setItem(STORAGE_KEYS.PAID_STATUS, JSON.stringify(state.paidStatuses));
+      }
+
+      function saveSettingsToStorage() {
+        safeStorage.setItem(
+          STORAGE_KEYS.SETTINGS,
+          JSON.stringify({
+            hourlyRate: state.hourlyRate,
+            bankName: state.bankName,
+            accountNumber: state.accountNumber,
+            accountHolder: state.accountHolder,
+            students: state.students
+          })
+        );
+      }
+
+      function sortSessionsInPlace() {
+        state.sessions.sort((a, b) => {
+          if (a.date !== b.date) return b.date.localeCompare(a.date);
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+      }
+
+      // =========================================================================
+      // 5. JSON BACKUP & RESTORE (MERGE OR REPLACE)
+      // =========================================================================
+      function handleBackupJson() {
+        const payload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          settings: {
+            hourlyRate: state.hourlyRate,
+            bankName: state.bankName,
+            accountNumber: state.accountNumber,
+            accountHolder: state.accountHolder,
+            students: state.students
+          },
+          paidStatus: state.paidStatuses,
+          sessions: state.sessions
+        };
+
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `tuition-backup-${getTodayDateString()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded backup (${state.sessions.length} sessions)!`);
+      }
+
+      function triggerRestoreFilePicker() {
+        const input = document.getElementById("restoreJsonFileInput");
+        input.value = "";
+        input.click();
+      }
+
+      function handleRestoreFileSelected(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            const validated = validateBackupSchema(parsed);
+            if (!validated.valid) {
+              showToast(validated.error || "Invalid backup JSON file.", "error");
+              return;
+            }
+            state.pendingRestoreData = validated.data;
+            openRestoreModal(validated.data, file.name);
+          } catch (err) {
+            showToast("Could not read JSON file.", "error");
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function validateBackupSchema(raw) {
+        if (!raw || typeof raw !== "object" || !Array.isArray(raw.sessions)) {
+          return { valid: false, error: "Invalid JSON backup structure." };
+        }
+
+        const sanitizedSessions = [];
+        for (const item of raw.sessions) {
+          if (!item || typeof item !== "object") continue;
+          if (typeof item.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) continue;
+          if (typeof item.student !== "string" || !item.student.trim()) continue;
+          const hrs = Number(item.hours);
+          if (isNaN(hrs) || hrs <= 0) continue;
+
+          const normStudent = normalizeStudentName(item.student);
+          const rate = Number(item.rate) > 0 ? Number(item.rate) : state.hourlyRate;
+          const fee = typeof item.fee === "number" && !isNaN(item.fee)
+            ? Number(item.fee.toFixed(2))
+            : Number((hrs * rate).toFixed(2));
+
+          sanitizedSessions.push({
+            id: typeof item.id === "string" && item.id ? item.id : generateId(),
+            date: item.date,
+            student: normStudent,
+            parent: typeof item.parent === "string" && item.parent.trim()
+              ? item.parent.trim()
+              : getParentForStudent(normStudent),
+            hours: hrs,
+            rate: rate,
+            fee: fee,
+            note: typeof item.note === "string" ? item.note : "",
+            createdAt: typeof item.createdAt === "number" ? item.createdAt : Date.now()
+          });
+        }
+
+        const paidStatus = (raw.paidStatus && typeof raw.paidStatus === "object" && !Array.isArray(raw.paidStatus))
+          ? raw.paidStatus
+          : (raw.paidStatuses && typeof raw.paidStatuses === "object" ? raw.paidStatuses : {});
+
+        const settings = (raw.settings && typeof raw.settings === "object") ? { ...raw.settings } : {};
+        if (Array.isArray(settings.students)) {
+          const normList = [];
+          settings.students.forEach(st => {
+            if (!st || !st.name) return;
+            const normName = normalizeStudentName(st.name);
+            if (!normList.some(x => x.name.toLowerCase() === normName.toLowerCase())) {
+              normList.push({ name: normName, parent: st.parent || "Unassigned" });
+            }
+          });
+          settings.students = normList;
+        }
+
+        return {
+          valid: true,
+          data: {
+            version: raw.version || 1,
+            exportedAt: raw.exportedAt || null,
+            settings,
+            paidStatus,
+            sessions: sanitizedSessions
+          }
+        };
+      }
+
+      function openRestoreModal(data, fileName) {
+        document.getElementById("restoreSummaryTitle").textContent = `Ready to restore: ${fileName}`;
+        document.getElementById("restoreSummaryDetails").textContent =
+          `Contains ${data.sessions.length} valid tuition session${data.sessions.length === 1 ? "" : "s"}.`;
+        document.getElementById("restoreSummaryExportedAt").textContent =
+          data.exportedAt ? `Exported: ${new Date(data.exportedAt).toLocaleString()}` : "";
+        document.getElementById("restoreJsonModal").classList.remove("hidden");
+      }
+
+      function closeRestoreModal() {
+        state.pendingRestoreData = null;
+        document.getElementById("restoreJsonModal").classList.add("hidden");
+      }
+
+      function executeRestore(mode) {
+        const backup = state.pendingRestoreData;
+        if (!backup) return;
+
+        if (mode === "REPLACE") {
+          state.sessions = [...backup.sessions];
+          state.paidStatuses = { ...backup.paidStatus };
+          if (typeof backup.settings.hourlyRate === "number" && backup.settings.hourlyRate > 0) {
+            state.hourlyRate = backup.settings.hourlyRate;
+          }
+          if (typeof backup.settings.bankName === "string" && backup.settings.bankName.trim()) {
+            state.bankName = backup.settings.bankName;
+          }
+          if (typeof backup.settings.accountNumber === "string" && backup.settings.accountNumber.trim()) {
+            state.accountNumber = backup.settings.accountNumber;
+          }
+          if (typeof backup.settings.accountHolder === "string" && backup.settings.accountHolder.trim()) {
+            state.accountHolder = backup.settings.accountHolder;
+          }
+          if (Array.isArray(backup.settings.students) && backup.settings.students.length > 0) {
+            state.students = backup.settings.students;
+          }
+
+          sortSessionsInPlace();
+          saveSessionsToStorage();
+          savePaidStatusToStorage();
+          saveSettingsToStorage();
+          closeRestoreModal();
+          renderAll();
+          showToast(`Replaced all data with ${backup.sessions.length} sessions!`);
+        } else {
+          const existingIds = new Set(state.sessions.map(s => s.id));
+          let addedCount = 0;
+
+          backup.sessions.forEach(incoming => {
+            if (existingIds.has(incoming.id)) return;
+            const exactDup = state.sessions.some(
+              ex => ex.date === incoming.date &&
+                ex.student.toLowerCase() === incoming.student.toLowerCase() &&
+                Number(ex.hours) === Number(incoming.hours) &&
+                ex.createdAt === incoming.createdAt
+            );
+            if (!exactDup) {
+              state.sessions.push(incoming);
+              existingIds.add(incoming.id);
+              addedCount++;
+            }
+          });
+
+          state.paidStatuses = { ...state.paidStatuses, ...backup.paidStatus };
+
+          if (Array.isArray(backup.settings.students)) {
+            backup.settings.students.forEach(st => {
+              if (!st || !st.name) return;
+              const normName = normalizeStudentName(st.name);
+              if (!state.students.some(cur => cur.name.toLowerCase() === normName.toLowerCase())) {
+                state.students.push({ name: normName, parent: st.parent || "Unassigned" });
+              }
+            });
+          }
+
+          sortSessionsInPlace();
+          saveSessionsToStorage();
+          savePaidStatusToStorage();
+          saveSettingsToStorage();
+          closeRestoreModal();
+          renderAll();
+          showToast(`Merged backup: added ${addedCount} new session${addedCount === 1 ? "" : "s"}!`);
+        }
+      }
+
+      // =========================================================================
+      // 6. SAMPLE DATA LOADER (Matches Tommy 14.5h & Miss BB 13h Reference)
+      // =========================================================================
+      function handleLoadDemoData() {
+        const ym = state.selectedMonth || getTodayMonthKey();
+        const sampleEntries = [
+          // Kingsley (Tommy): 10 x 1h + 3 x 1.5h = 14.5 hours
+          { date: `${ym}-02`, student: "Kingsley", hours: 1, note: "Algebra" },
+          { date: `${ym}-06`, student: "Kingsley", hours: 1.5, note: "Quadratic Functions" },
+          { date: `${ym}-08`, student: "Kingsley", hours: 1, note: "Indices" },
+          { date: `${ym}-09`, student: "Kingsley", hours: 1, note: "Logarithms" },
+          { date: `${ym}-10`, student: "Kingsley", hours: 1, note: "Coordinate Geometry" },
+          { date: `${ym}-13`, student: "Kingsley", hours: 1, note: "Linear Law" },
+          { date: `${ym}-14`, student: "Kingsley", hours: 1, note: "Circular Measure" },
+          { date: `${ym}-16`, student: "Kingsley", hours: 1, note: "Differentiation" },
+          { date: `${ym}-20`, student: "Kingsley", hours: 1, note: "Integration" },
+          { date: `${ym}-21`, student: "Kingsley", hours: 1, note: "Vectors" },
+          { date: `${ym}-22`, student: "Kingsley", hours: 1, note: "Trigonometry" },
+          { date: `${ym}-27`, student: "Kingsley", hours: 1.5, note: "Past Year Paper 1" },
+          { date: `${ym}-28`, student: "Kingsley", hours: 1.5, note: "Past Year Paper 2" },
+
+          // Chloe & Chassie (Miss BB): 8 x 1.5h + 1 x 1h = 13 hours
+          { date: `${ym}-02`, student: "Chloe", hours: 1.5, note: "Fractions" },
+          { date: `${ym}-02`, student: "Chassie", hours: 1.5, note: "Decimals" },
+          { date: `${ym}-09`, student: "Chloe", hours: 1.5, note: "Percentages" },
+          { date: `${ym}-09`, student: "Chassie", hours: 1.5, note: "Ratio" },
+          { date: `${ym}-15`, student: "Chloe", hours: 1.5, note: "Geometry" },
+          { date: `${ym}-16`, student: "Chassie", hours: 1.5, note: "Perimeter & Area" },
+          { date: `${ym}-28`, student: "Chloe", hours: 1.5, note: "Data Handling" },
+          { date: `${ym}-29`, student: "Chassie", hours: 1.5, note: "Word Problems" },
+          { date: `${ym}-30`, student: "Chloe", hours: 1, note: "Monthly Review" }
+        ];
+
+        sampleEntries.forEach((d, idx) => {
+          const rate = state.hourlyRate;
+          state.sessions.push({
+            id: generateId(),
+            date: d.date,
+            student: d.student,
+            parent: getParentForStudent(d.student),
+            hours: d.hours,
+            rate: rate,
+            fee: Number((d.hours * rate).toFixed(2)),
+            note: d.note,
+            createdAt: Date.now() + idx
+          });
+        });
+
+        sortSessionsInPlace();
+        saveSessionsToStorage();
+        closeSettingsModal();
+        renderAll();
+        showToast(`Loaded sample sessions for ${formatMonthLabel(ym)}!`);
+      }
+
+      // =========================================================================
+      // 7. RENDERING FUNCTIONS
+      // =========================================================================
+      function renderAll() {
+        updateStoragePill();
+        updateHeaderAndLivePreview();
+        renderStudentSelectorPills();
+        syncMonthPickerInput();
+        renderParentSummaryCards();
+        renderSessionHistory();
+      }
+
+      function updateStoragePill() {
+        const pill = document.getElementById("storageStatusPill");
+        const text = document.getElementById("storageStatusText");
+        if (isUsingSandboxMemory) {
+          pill.classList.add("sandbox");
+          text.textContent = "Preview Sandbox Mode";
+        } else {
+          pill.classList.remove("sandbox");
+          text.textContent = "Saved Locally";
+        }
+      }
+
+      function updateHeaderAndLivePreview() {
+        document.getElementById("headerRateBadge").textContent = `RM ${formatCleanNumber(state.hourlyRate)}/hr`;
+
+        const dateVal = document.getElementById("sessionDate").value || getTodayDateString();
+        const dayName = getDayNameShort(dateVal);
+        const isToday = dateVal === getTodayDateString();
+        document.getElementById("dayOfWeekBadge").textContent = isToday ? `${dayName} (Today)` : dayName;
+
+        const hrs = Number(state.selectedHours) || 0;
+        const isBothSisters = state.selectedStudent === BOTH_SISTERS_KEY;
+        if (isBothSisters) {
+          const totalFee = hrs * 2 * state.hourlyRate;
+          document.getElementById("liveFeePreview").textContent =
+            `2 × ${formatHours(hrs)} × RM ${formatCleanNumber(state.hourlyRate)} = ${formatCurrency(totalFee)}`;
+        } else {
+          const fee = hrs * state.hourlyRate;
+          document.getElementById("liveFeePreview").textContent =
+            `${formatHours(hrs)} × RM ${formatCleanNumber(state.hourlyRate)} = ${formatCurrency(fee)}`;
+        }
+      }
+
+      function renderStudentSelectorPills() {
+        const container = document.getElementById("studentButtonsContainer");
+        const filterSelect = document.getElementById("studentFilterSelect");
+        const editStudentSelect = document.getElementById("editSessionStudent");
+        const bothSistersBtn = document.getElementById("logBothSistersBtn");
+
+        container.innerHTML = "";
+        state.students.forEach(st => {
+          const isSelected = st.name === state.selectedStudent;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `student-pill${isSelected ? " active" : ""}`;
+          btn.innerHTML = `
+            <span class="student-pill-name">${escapeHtml(st.name)}</span>
+            <span class="student-pill-parent">${escapeHtml(st.parent)}</span>
+          `;
+          btn.addEventListener("click", () => {
+            state.selectedStudent = st.name;
+            document.getElementById("selectedStudentInput").value = st.name;
+            renderStudentSelectorPills();
+            updateHeaderAndLivePreview();
+          });
+          container.appendChild(btn);
+        });
+
+        const isBothSelected = state.selectedStudent === BOTH_SISTERS_KEY;
+        if (bothSistersBtn) {
+          bothSistersBtn.classList.toggle("active", isBothSelected);
+        }
+
+        const currentFilter = filterSelect.value || "ALL";
+        filterSelect.innerHTML = `<option value="ALL">All Students</option>`;
+        state.students.forEach(st => {
+          const opt = document.createElement("option");
+          opt.value = st.name;
+          opt.textContent = st.name;
+          filterSelect.appendChild(opt);
+        });
+        filterSelect.value = state.students.some(s => s.name === currentFilter) ? currentFilter : "ALL";
+
+        editStudentSelect.innerHTML = "";
+        state.students.forEach(st => {
+          const opt = document.createElement("option");
+          opt.value = st.name;
+          opt.textContent = `${st.name} (${st.parent})`;
+          editStudentSelect.appendChild(opt);
+        });
+      }
+
+      function syncMonthPickerInput() {
+        const picker = document.getElementById("monthPickerInput");
+        if (picker) picker.value = state.selectedMonth;
+      }
+
+      function renderParentSummaryCards() {
+        const grid = document.getElementById("parentCardsGrid");
+        grid.innerHTML = "";
+
+        const parentMap = new Map();
+        state.students.forEach(st => {
+          if (!parentMap.has(st.parent)) parentMap.set(st.parent, new Set());
+          parentMap.get(st.parent).add(st.name);
+        });
+
+        const monthSessions = state.sessions.filter(s => s.date && s.date.startsWith(state.selectedMonth));
+        monthSessions.forEach(s => {
+          const p = s.parent || getParentForStudent(s.student);
+          if (!parentMap.has(p)) parentMap.set(p, new Set());
+          parentMap.get(p).add(s.student);
+        });
+
+        parentMap.forEach((studentSet, parentName) => {
+          const studentNames = Array.from(studentSet);
+          const pSessions = monthSessions.filter(s => (s.parent || getParentForStudent(s.student)) === parentName);
+
+          const totalSessions = pSessions.length;
+          const totalHours = pSessions.reduce((acc, s) => acc + Number(s.hours || 0), 0);
+          const totalFee = pSessions.reduce((acc, s) => acc + Number(s.fee || 0), 0);
+
+          const paidKey = `${state.selectedMonth}_${parentName}`;
+          const isPaid = Boolean(state.paidStatuses[paidKey]);
+
+          let breakdownHtml = "";
+          if (studentNames.length > 1) {
+            const rows = studentNames.map(stName => {
+              const stSessions = pSessions.filter(s => s.student === stName);
+              const stHrs = stSessions.reduce((sum, s) => sum + Number(s.hours || 0), 0);
+              const stFee = stSessions.reduce((sum, s) => sum + Number(s.fee || 0), 0);
+              return `
+                <div class="subtotal-row">
+                  <span class="subtotal-name">${escapeHtml(stName)} <span>(${stSessions.length} ${stSessions.length === 1 ? "class" : "classes"})</span></span>
+                  <span class="subtotal-val">${formatHours(stHrs)} · ${formatCurrency(stFee)}</span>
+                </div>
+              `;
+            }).join("");
+            breakdownHtml = `<div class="subtotals-list">${rows}</div>`;
+          }
+
+          const card = document.createElement("div");
+          card.className = "card parent-card";
+          card.innerHTML = `
+            <div>
+              <div class="parent-card-top">
+                <div>
+                  <span class="parent-eyebrow">Parent Account</span>
+                  <h3 class="parent-name">${escapeHtml(parentName)}</h3>
+                  <p class="parent-students">Student${studentNames.length > 1 ? "s" : ""}: ${escapeHtml(studentNames.join(" & "))}</p>
+                </div>
+                <button type="button" data-parent="${escapeHtml(parentName)}" class="status-pill ${isPaid ? "paid" : "unpaid"} toggle-paid-btn">
+                  <span class="status-dot"></span>
+                  <span>${isPaid ? "Paid" : "Unpaid"}</span>
+                </button>
+              </div>
+
+              <div class="metrics-box">
+                <div>
+                  <span class="metric-label">Sessions</span>
+                  <span class="metric-value">${totalSessions}</span>
+                </div>
+                <div>
+                  <span class="metric-label">Total Hours</span>
+                  <span class="metric-value">${formatHours(totalHours)}</span>
+                </div>
+                <div>
+                  <span class="metric-label">Total Fee</span>
+                  <span class="metric-value highlight">${formatCurrency(totalFee)}</span>
+                </div>
+              </div>
+
+              ${breakdownHtml}
+            </div>
+
+            <div class="parent-card-footer">
+              <span class="billing-month-tag">${formatMonthLabel(state.selectedMonth)}</span>
+              <button type="button" data-parent="${escapeHtml(parentName)}" class="btn ${totalSessions > 0 ? "btn-emerald" : ""} generate-wa-btn">
+                <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                </svg>
+                <span>Generate WhatsApp Bill</span>
+              </button>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+
+        grid.querySelectorAll(".toggle-paid-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const pName = btn.getAttribute("data-parent");
+            const key = `${state.selectedMonth}_${pName}`;
+            state.paidStatuses[key] = !state.paidStatuses[key];
+            savePaidStatusToStorage();
+            renderParentSummaryCards();
+            showToast(`Marked ${pName} (${formatMonthLabel(state.selectedMonth)}) as ${state.paidStatuses[key] ? "Paid" : "Unpaid"}.`);
+          });
+        });
+
+        grid.querySelectorAll(".generate-wa-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            openWhatsAppInvoiceModal(btn.getAttribute("data-parent"));
+          });
+        });
+      }
+
+      function getFilteredSessions() {
+        return state.sessions.filter(s => {
+          if (state.historyFilterMode === "MONTH" && !s.date.startsWith(state.selectedMonth)) return false;
+          if (state.historyStudentFilter !== "ALL" && s.student !== state.historyStudentFilter) return false;
+          return true;
+        });
+      }
+
+      function renderSessionHistory() {
+        const tbody = document.getElementById("sessionTableBody");
+        const mobileList = document.getElementById("sessionMobileList");
+        const emptyState = document.getElementById("emptyHistoryState");
+        const countBadge = document.getElementById("logCountBadge");
+
+        const filtered = getFilteredSessions();
+        countBadge.textContent = `${filtered.length} ${filtered.length === 1 ? "session" : "sessions"}`;
+
+        tbody.innerHTML = "";
+        mobileList.innerHTML = "";
+
+        if (filtered.length === 0) {
+          emptyState.classList.remove("hidden");
+          return;
+        }
+        emptyState.classList.add("hidden");
+
+        const editSvg = `<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+        const trashSvg = `<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+
+        filtered.forEach(session => {
+          const dayName = getDayNameShort(session.date);
+          const displayDate = formatDisplayDate(session.date);
+          const parentName = session.parent || getParentForStudent(session.student);
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>
+              <div style="font-weight:700;">${escapeHtml(displayDate)}</div>
+              <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(dayName)}</div>
+            </td>
+            <td><span class="student-tag">${escapeHtml(session.student)}</span></td>
+            <td style="color:var(--text-secondary); font-weight:500;">${escapeHtml(parentName)}</td>
+            <td style="font-weight:600;">${formatHours(session.hours)}</td>
+            <td style="font-weight:700;">${formatCurrency(session.fee)}</td>
+            <td style="font-size:13px; color:var(--text-muted); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+              ${session.note ? escapeHtml(session.note) : "—"}
+            </td>
+            <td style="text-align:right; white-space:nowrap;">
+              <button type="button" data-id="${escapeHtml(session.id)}" class="icon-action-btn edit-session-btn" title="Edit Session">${editSvg}</button>
+              <button type="button" data-id="${escapeHtml(session.id)}" class="icon-action-btn delete delete-session-btn" title="Delete Session">${trashSvg}</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+
+          const mobileCard = document.createElement("div");
+          mobileCard.className = "mobile-session-item";
+          mobileCard.innerHTML = `
+            <div style="min-width:0;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <strong style="font-size:14px;">${escapeHtml(session.student)}</strong>
+                <span style="font-size:11px; padding:2px 6px; border-radius:4px; background:var(--bg-subtle); color:var(--text-secondary); font-weight:600;">${escapeHtml(parentName)}</span>
+                <span style="font-size:12px; font-weight:700; color:var(--indigo-600);">${formatHours(session.hours)}</span>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:3px;">
+                ${escapeHtml(displayDate)} (${escapeHtml(dayName)})${session.note ? ` · ${escapeHtml(session.note)}` : ""}
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+              <strong style="font-size:14px; margin-right:4px;">${formatCurrency(session.fee)}</strong>
+              <button type="button" data-id="${escapeHtml(session.id)}" class="icon-action-btn edit-session-btn" aria-label="Edit">${editSvg}</button>
+              <button type="button" data-id="${escapeHtml(session.id)}" class="icon-action-btn delete delete-session-btn" aria-label="Delete">${trashSvg}</button>
+            </div>
+          `;
+          mobileList.appendChild(mobileCard);
+        });
+
+        document.querySelectorAll(".edit-session-btn").forEach(btn => {
+          btn.addEventListener("click", () => openEditSessionModal(btn.getAttribute("data-id")));
+        });
+        document.querySelectorAll(".delete-session-btn").forEach(btn => {
+          btn.addEventListener("click", () => promptDeleteSession(btn.getAttribute("data-id")));
+        });
+      }
+
+      // =========================================================================
+      // 8. WHATSAPP INVOICE GENERATOR (EXACT TOMMY & MISS BB TEMPLATES)
+      // =========================================================================
+      function buildBankTransferBlock() {
+        if (!state.waIncludeBank) return "";
+        const lines = [
+          "Kindly transfer to:",
+          state.bankName || "OCBC Bank",
+          state.accountNumber || "7062293092",
+          state.accountHolder || "Hiew Tieng Shen"
+        ].filter(Boolean);
+        return `\n\n${lines.join("\n")}`;
+      }
+
+      function groupSessionsByDuration(sessionsList) {
+        const map = new Map();
+        sessionsList.forEach(s => {
+          const hrs = Number(s.hours);
+          if (!map.has(hrs)) map.set(hrs, []);
+          map.get(hrs).push(getDayOfMonthNumber(s.date));
+        });
+        return Array.from(map.entries()).map(([hrs, days]) => {
+          days.sort((a, b) => a - b);
+          return { hours: hrs, days };
+        });
+      }
+
+      function generateWhatsAppDraftText(parentName) {
+        const monthParts = getMonthParts(state.selectedMonth);
+        const parentSessions = state.sessions
+          .filter(s => s.date && s.date.startsWith(state.selectedMonth) && (s.parent || getParentForStudent(s.student)) === parentName)
+          .sort((a, b) => a.date.localeCompare(b.date));
+
+        const uniqueStudents = Array.from(new Set(parentSessions.map(s => s.student)));
+        if (uniqueStudents.length === 0) {
+          state.students.filter(s => s.parent === parentName).forEach(s => uniqueStudents.push(s.name));
+        }
+
+        const bankBlock = buildBankTransferBlock();
+        const isMissBB = parentName.toLowerCase() === "miss bb" ||
+          uniqueStudents.some(st => ["chloe", "chassie"].includes(st.toLowerCase()));
+
+        // A. MISS BB'S EXACT CHINESE TEMPLATE (Chloe & Chassie)
+        if (isMissBB) {
+          if (parentSessions.length === 0) {
+            return (
+              `数学老师🙋🏻‍♂️\n\n` +
+              `${monthParts.year}, ${monthParts.monthNum}月\n` +
+              `日期📅 \n\n` +
+              `本月暂无补习记录。` +
+              `${bankBlock}`
+            );
+          }
+
+          const totalHours = parentSessions.reduce((sum, s) => sum + Number(s.hours || 0), 0);
+          const totalFee = parentSessions.reduce((sum, s) => sum + Number(s.fee || 0), 0);
+          const effectiveRate = parentSessions[0]?.rate || state.hourlyRate;
+
+          const durationGroups = groupSessionsByDuration(parentSessions)
+            .sort((a, b) => b.hours - a.hours);
+
+          const durationLines = durationGroups.map(g => {
+            const hrsStr = formatCleanNumber(g.hours);
+            const label = Number.isInteger(g.hours) ? `(${hrsStr}小时)` : `(${hrsStr} 小时)`;
+            return `${label}${g.days.join(",")}`;
+          }).join("\n");
+
+          let breakdownSection = "";
+          if (state.waShowBreakdown) {
+            const studentLines = uniqueStudents.map(stName => {
+              const stSessions = parentSessions.filter(s => s.student === stName);
+              const stDays = stSessions
+                .map(s => `${getDayOfMonthNumber(s.date)}号(${formatCleanNumber(s.hours)}h)`)
+                .join(", ");
+              const stHrs = stSessions.reduce((sum, s) => sum + Number(s.hours || 0), 0);
+              const stFee = stSessions.reduce((sum, s) => sum + Number(s.fee || 0), 0);
+              return `• ${stName}: ${stDays || "无"} [共${formatCleanNumber(stHrs)}小时 = RM${formatCleanNumber(stFee)}]`;
+            }).join("\n");
+
+            breakdownSection = `\n\n📋 学生明细:\n${studentLines}`;
+          }
+
+          return (
+            `数学老师🙋🏻‍♂️\n\n` +
+            `${monthParts.year}, ${monthParts.monthNum}月\n` +
+            `日期📅 \n\n` +
+            `${durationLines}\n\n` +
+            `=${formatCleanNumber(totalHours)}小时 X RM${formatCleanNumber(effectiveRate)}\n` +
+            `=RM ${formatCleanNumber(totalFee)}` +
+            `${breakdownSection}` +
+            `${bankBlock}`
+          );
+        }
+
+        // B. TOMMY'S EXACT ENGLISH TEMPLATE (Kingsley)
+        const studentDisplay = uniqueStudents[0] || "Kingsley";
+
+        if (parentSessions.length === 0) {
+          return (
+            `${studentDisplay} tuition record📋 ${monthParts.fullUpper} \n\n` +
+            `tuition dates\n\n` +
+            `📅 ${monthParts.shortUpper}\n` +
+            `No sessions recorded for this month.` +
+            `${bankBlock}\n\n` +
+            `Thank you 😃`
+          );
+        }
+
+        const totalHours = parentSessions.reduce((sum, s) => sum + Number(s.hours || 0), 0);
+        const totalFee = parentSessions.reduce((sum, s) => sum + Number(s.fee || 0), 0);
+        const effectiveRate = parentSessions[0]?.rate || state.hourlyRate;
+
+        const durationGroups = groupSessionsByDuration(parentSessions)
+          .sort((a, b) => a.hours - b.hours);
+
+        const durationLines = durationGroups.map(g => {
+          const hrsStr = formatCleanNumber(g.hours);
+          const label = g.hours === 1 ? `${hrsStr}hour : ` : `${hrsStr}hours: `;
+          return `${label}${g.days.join(",")}`;
+        }).join("\n\n");
+
+        return (
+          `${studentDisplay} tuition record📋 ${monthParts.fullUpper} \n\n` +
+          `tuition dates\n\n` +
+          `📅 ${monthParts.shortUpper}\n` +
+          `${durationLines}\n\n` +
+          `${formatCleanNumber(totalHours)} hours x ${formatCleanNumber(effectiveRate)} = RM ${formatCleanNumber(totalFee)}\n\n\n` +
+          `TOTAL ${monthParts.fullUpper} : *RM${formatCleanNumber(totalFee)}*` +
+          `${bankBlock}\n\n` +
+          `Thank you 😃`
+        );
+      }
+
+      function openWhatsAppInvoiceModal(parentName) {
+        state.activeWaParent = parentName;
+        const modal = document.getElementById("whatsappModal");
+        const textarea = document.getElementById("waMessageTextarea");
+        const title = document.getElementById("waModalTitle");
+        const subtitle = document.getElementById("waModalSubtitle");
+        const breakdownRow = document.getElementById("waBreakdownToggleRow");
+        const breakdownSwitch = document.getElementById("waBreakdownSwitch");
+        const bankSwitch = document.getElementById("waIncludeBankSwitch");
+
+        document.getElementById("waBankSummarySub").textContent =
+          `${state.bankName} · ${state.accountNumber} · ${state.accountHolder}`;
+
+        const isMissBB = parentName.toLowerCase() === "miss bb";
+        title.textContent = `WhatsApp Bill — ${parentName}`;
+        subtitle.textContent = `${formatMonthLabel(state.selectedMonth)} · ${isMissBB ? "Chinese Format" : "English Format"}`;
+
+        if (isMissBB) {
+          breakdownRow.classList.remove("hidden");
+          state.waShowBreakdown = false;
+          state.waIncludeBank = false;
+        } else {
+          breakdownRow.classList.add("hidden");
+          state.waShowBreakdown = false;
+          state.waIncludeBank = true;
+        }
+
+        breakdownSwitch.checked = state.waShowBreakdown;
+        bankSwitch.checked = state.waIncludeBank;
+
+        const msg = generateWhatsAppDraftText(parentName);
+        textarea.value = msg;
+        updateWhatsAppDirectHref(msg);
+        modal.classList.remove("hidden");
+      }
+
+      function refreshActiveWaDraft() {
+        if (!state.activeWaParent) return;
+        const msg = generateWhatsAppDraftText(state.activeWaParent);
+        document.getElementById("waMessageTextarea").value = msg;
+        updateWhatsAppDirectHref(msg);
+      }
+
+      function updateWhatsAppDirectHref(text) {
+        document.getElementById("openWhatsappDirectLink").href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      }
+
+      function closeWhatsAppModal() {
+        document.getElementById("whatsappModal").classList.add("hidden");
+      }
+
+      // =========================================================================
+      // 9. CRUD ACTIONS & MODALS
+      // =========================================================================
+      function handleAddSession(e) {
+        e.preventDefault();
+        const dateVal = document.getElementById("sessionDate").value;
+        const studentVal = state.selectedStudent;
+        const hoursVal = parseFloat(document.getElementById("customHoursInput").value);
+        const noteVal = document.getElementById("sessionNote").value.trim();
+
+        if (!dateVal || !studentVal || isNaN(hoursVal) || hoursVal <= 0) {
+          showToast("Please enter a valid date, student, and duration.", "error");
+          return;
+        }
+
+        const rateVal = Number(state.hourlyRate);
+        const feeVal = Number((hoursVal * rateVal).toFixed(2));
+        const studentsToLog = studentVal === BOTH_SISTERS_KEY ? ["Chloe", "Chassie"] : [studentVal];
+
+        state.selectedMonth = dateVal.slice(0, 7);
+
+        studentsToLog.forEach((targetStudent, idx) => {
+          state.sessions.unshift({
+            id: generateId(),
+            date: dateVal,
+            student: targetStudent,
+            parent: getParentForStudent(targetStudent),
+            hours: hoursVal,
+            rate: rateVal,
+            fee: feeVal,
+            note: noteVal,
+            createdAt: Date.now() + idx
+          });
+        });
+
+        sortSessionsInPlace();
+        saveSessionsToStorage();
+        renderAll();
+
+        document.getElementById("sessionNote").value = "";
+        if (studentsToLog.length === 2) {
+          showToast(`Saved Chloe & Chassie (${formatHours(hoursVal)} each · ${formatCurrency(feeVal * 2)})!`);
+        } else {
+          showToast(`Saved ${studentVal} (${formatHours(hoursVal)} · ${formatCurrency(feeVal)})!`);
+        }
+      }
+
+      function openEditSessionModal(sessionId) {
+        const session = state.sessions.find(s => s.id === sessionId);
+        if (!session) return;
+        document.getElementById("editSessionId").value = session.id;
+        document.getElementById("editSessionDate").value = session.date;
+        document.getElementById("editSessionStudent").value = session.student;
+        document.getElementById("editSessionHours").value = session.hours;
+        document.getElementById("editSessionRate").value = session.rate || state.hourlyRate;
+        document.getElementById("editSessionNote").value = session.note || "";
+        document.getElementById("editSessionModal").classList.remove("hidden");
+      }
+
+      function closeEditSessionModal() {
+        document.getElementById("editSessionModal").classList.add("hidden");
+      }
+
+      function handleUpdateSession(e) {
+        e.preventDefault();
+        const id = document.getElementById("editSessionId").value;
+        const dateVal = document.getElementById("editSessionDate").value;
+        const studentVal = document.getElementById("editSessionStudent").value;
+        const hoursVal = parseFloat(document.getElementById("editSessionHours").value);
+        const rateVal = parseFloat(document.getElementById("editSessionRate").value);
+        const noteVal = document.getElementById("editSessionNote").value.trim();
+
+        if (!id || !dateVal || !studentVal || isNaN(hoursVal) || hoursVal <= 0 || isNaN(rateVal) || rateVal <= 0) {
+          showToast("Please check your edited values.", "error");
+          return;
+        }
+
+        const idx = state.sessions.findIndex(s => s.id === id);
+        if (idx !== -1) {
+          state.sessions[idx] = {
+            ...state.sessions[idx],
+            date: dateVal,
+            student: studentVal,
+            parent: getParentForStudent(studentVal),
+            hours: hoursVal,
+            rate: rateVal,
+            fee: Number((hoursVal * rateVal).toFixed(2)),
+            note: noteVal
+          };
+          sortSessionsInPlace();
+          saveSessionsToStorage();
+          renderAll();
+        }
+        closeEditSessionModal();
+        showToast("Session updated!");
+      }
+
+      function promptDeleteSession(sessionId) {
+        const session = state.sessions.find(s => s.id === sessionId);
+        if (!session) return;
+        state.pendingConfirmAction = { type: "DELETE_SESSION", id: sessionId };
+        document.getElementById("confirmModalTitle").textContent = "Delete Session Log?";
+        document.getElementById("confirmModalDesc").textContent =
+          `Delete ${session.student}'s ${formatHours(session.hours)} session on ${formatDisplayDate(session.date)} (${formatCurrency(session.fee)})?`;
+        document.getElementById("executeConfirmActionBtn").textContent = "Delete";
+        document.getElementById("confirmActionModal").classList.remove("hidden");
+      }
+
+      function promptClearAllData() {
+        state.pendingConfirmAction = { type: "CLEAR_ALL" };
+        document.getElementById("confirmModalTitle").textContent = "Clear All Data?";
+        document.getElementById("confirmModalDesc").textContent =
+          "This will remove all logged sessions and paid statuses. Download a JSON backup first if you want a copy.";
+        document.getElementById("executeConfirmActionBtn").textContent = "Clear All";
+        document.getElementById("confirmActionModal").classList.remove("hidden");
+      }
+
+      function closeConfirmActionModal() {
+        state.pendingConfirmAction = null;
+        document.getElementById("confirmActionModal").classList.add("hidden");
+      }
+
+      function executeConfirmedAction() {
+        const action = state.pendingConfirmAction;
+        if (!action) return;
+        if (action.type === "DELETE_SESSION") {
+          state.sessions = state.sessions.filter(s => s.id !== action.id);
+          saveSessionsToStorage();
+          closeConfirmActionModal();
+          renderAll();
+          showToast("Session deleted.");
+        } else if (action.type === "CLEAR_ALL") {
+          state.sessions = [];
+          state.paidStatuses = {};
+          saveSessionsToStorage();
+          savePaidStatusToStorage();
+          closeConfirmActionModal();
+          closeSettingsModal();
+          renderAll();
+          showToast("All session data cleared.");
+        }
+      }
+
+      function exportSessionsToCsv() {
+        const filtered = getFilteredSessions();
+        if (filtered.length === 0) {
+          showToast("No sessions in current view to export.", "error");
+          return;
+        }
+        const headers = ["Date", "Day", "Student", "Parent", "Hours", "Rate (RM)", "Fee (RM)", "Notes"];
+        const rows = filtered.map(s => [
+          s.date,
+          getDayNameShort(s.date),
+          `"${(s.student || "").replace(/"/g, '""')}"`,
+          `"${(s.parent || getParentForStudent(s.student)).replace(/"/g, '""')}"`,
+          s.hours,
+          s.rate || state.hourlyRate,
+          Number(s.fee || 0).toFixed(2),
+          `"${(s.note || "").replace(/"/g, '""')}"`
+        ]);
+        const csvContent = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        const suffix = state.historyFilterMode === "MONTH" ? state.selectedMonth : "all-months";
+        a.download = `tuition-log-${suffix}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("CSV file downloaded!");
+      }
+
+      function openSettingsModal() {
+        document.getElementById("hourlyRateInput").value = state.hourlyRate;
+        document.getElementById("bankNameInput").value = state.bankName;
+        document.getElementById("accountNumberInput").value = state.accountNumber;
+        document.getElementById("accountHolderInput").value = state.accountHolder;
+        document.getElementById("settingsModal").classList.remove("hidden");
+      }
+
+      function closeSettingsModal() {
+        document.getElementById("settingsModal").classList.add("hidden");
+      }
+
+      // =========================================================================
+      // 10. TOAST & EVENT BINDINGS
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(message, type = "success") {
+        const toast = document.getElementById("toastNotification");
+        const msgEl = document.getElementById("toastMessage");
+        const iconEl = document.getElementById("toastIcon");
+
+        msgEl.textContent = message;
+        iconEl.className = "toast-dot" + (type === "error" ? " error" : type === "info" ? " info" : "");
+        toast.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+      }
+
+      function bindUIEvents() {
+        const dateInput = document.getElementById("sessionDate");
+        dateInput.value = getTodayDateString();
+        dateInput.addEventListener("change", updateHeaderAndLivePreview);
+
+        const hourBtns = document.querySelectorAll(".hour-btn");
+        const customHoursInput = document.getElementById("customHoursInput");
+
+        function syncHourPresetStyles(activeVal) {
+          hourBtns.forEach(btn => {
+            const btnVal = parseFloat(btn.getAttribute("data-hours"));
+            btn.classList.toggle("active", btnVal === activeVal);
+          });
+        }
+
+        hourBtns.forEach(btn => {
+          btn.addEventListener("click", () => {
+            const val = parseFloat(btn.getAttribute("data-hours"));
+            state.selectedHours = val;
+            customHoursInput.value = val;
+            syncHourPresetStyles(val);
+            updateHeaderAndLivePreview();
+          });
+        });
+
+        customHoursInput.addEventListener("input", () => {
+          const val = parseFloat(customHoursInput.value);
+          state.selectedHours = isNaN(val) ? 0 : val;
+          syncHourPresetStyles(val);
+          updateHeaderAndLivePreview();
+        });
+
+        document.getElementById("sessionForm").addEventListener("submit", handleAddSession);
+
+        document.getElementById("logBothSistersBtn").addEventListener("click", () => {
+          state.selectedStudent = BOTH_SISTERS_KEY;
+          document.getElementById("selectedStudentInput").value = BOTH_SISTERS_KEY;
+          renderStudentSelectorPills();
+          updateHeaderAndLivePreview();
+        });
+
+        document.getElementById("prevMonthBtn").addEventListener("click", () => {
+          state.selectedMonth = shiftMonthKey(state.selectedMonth, -1);
+          renderAll();
+        });
+        document.getElementById("nextMonthBtn").addEventListener("click", () => {
+          state.selectedMonth = shiftMonthKey(state.selectedMonth, 1);
+          renderAll();
+        });
+        document.getElementById("monthPickerInput").addEventListener("change", e => {
+          if (e.target.value) {
+            state.selectedMonth = e.target.value;
+            renderAll();
+          }
+        });
+
+        const filterMonthBtn = document.getElementById("filterSelectedMonthBtn");
+        const filterAllBtn = document.getElementById("filterAllMonthsBtn");
+
+        filterMonthBtn.addEventListener("click", () => {
+          state.historyFilterMode = "MONTH";
+          filterMonthBtn.classList.add("active");
+          filterAllBtn.classList.remove("active");
+          renderSessionHistory();
+        });
+
+        filterAllBtn.addEventListener("click", () => {
+          state.historyFilterMode = "ALL";
+          filterAllBtn.classList.add("active");
+          filterMonthBtn.classList.remove("active");
+          renderSessionHistory();
+        });
+
+        document.getElementById("studentFilterSelect").addEventListener("change", e => {
+          state.historyStudentFilter = e.target.value;
+          renderSessionHistory();
+        });
+
+        document.getElementById("exportCsvBtn").addEventListener("click", exportSessionsToCsv);
+        document.getElementById("headerBackupBtn").addEventListener("click", handleBackupJson);
+        document.getElementById("headerRestoreBtn").addEventListener("click", triggerRestoreFilePicker);
+        document.getElementById("settingsBackupBtn").addEventListener("click", handleBackupJson);
+        document.getElementById("settingsRestoreBtn").addEventListener("click", triggerRestoreFilePicker);
+        document.getElementById("restoreJsonFileInput").addEventListener("change", handleRestoreFileSelected);
+
+        document.getElementById("closeRestoreModalBtn").addEventListener("click", closeRestoreModal);
+        document.getElementById("cancelRestoreBtn").addEventListener("click", closeRestoreModal);
+        document.getElementById("restoreMergeBtn").addEventListener("click", () => executeRestore("MERGE"));
+        document.getElementById("restoreReplaceBtn").addEventListener("click", () => executeRestore("REPLACE"));
+
+        document.getElementById("loadDemoDataBtn").addEventListener("click", handleLoadDemoData);
+        document.getElementById("clearAllDataBtn").addEventListener("click", promptClearAllData);
+
+        document.getElementById("closeWaModalBtn").addEventListener("click", closeWhatsAppModal);
+        document.getElementById("waMessageTextarea").addEventListener("input", e => updateWhatsAppDirectHref(e.target.value));
+        document.getElementById("regenerateWaBtn").addEventListener("click", () => {
+          refreshActiveWaDraft();
+          showToast("Message reset to template.", "info");
+        });
+        document.getElementById("waBreakdownSwitch").addEventListener("change", e => {
+          state.waShowBreakdown = e.target.checked;
+          refreshActiveWaDraft();
+        });
+        document.getElementById("waIncludeBankSwitch").addEventListener("change", e => {
+          state.waIncludeBank = e.target.checked;
+          refreshActiveWaDraft();
+        });
+
+        document.getElementById("copyWaMessageBtn").addEventListener("click", () => {
+          const textarea = document.getElementById("waMessageTextarea");
+          textarea.select();
+          textarea.setSelectionRange(0, 99999);
+          try {
+            document.execCommand("copy");
+            const btnText = document.getElementById("copyWaBtnText");
+            btnText.textContent = "Copied!";
+            showToast("Copied WhatsApp message!");
+            setTimeout(() => { btnText.textContent = "Copy Message"; }, 2200);
+          } catch (err) {
+            showToast("Please select text and copy manually.", "error");
+          }
+        });
+
+        document.getElementById("editBankFromWaBtn").addEventListener("click", () => {
+          closeWhatsAppModal();
+          openSettingsModal();
+        });
+
+        document.getElementById("openSettingsBtn").addEventListener("click", openSettingsModal);
+        document.getElementById("closeSettingsBtn").addEventListener("click", closeSettingsModal);
+        document.getElementById("cancelSettingsBtn").addEventListener("click", closeSettingsModal);
+        document.getElementById("settingsForm").addEventListener("submit", e => {
+          e.preventDefault();
+          const newRate = parseFloat(document.getElementById("hourlyRateInput").value);
+          const newBankName = document.getElementById("bankNameInput").value.trim();
+          const newAccNum = document.getElementById("accountNumberInput").value.trim();
+          const newAccHolder = document.getElementById("accountHolderInput").value.trim();
+
+          if (!isNaN(newRate) && newRate > 0) state.hourlyRate = newRate;
+          if (newBankName) state.bankName = newBankName;
+          if (newAccNum) state.accountNumber = newAccNum;
+          if (newAccHolder) state.accountHolder = newAccHolder;
+
+          saveSettingsToStorage();
+          closeSettingsModal();
+          renderAll();
+          showToast("Settings saved!");
+        });
+
+        const addStudentModal = document.getElementById("addStudentModal");
+        document.getElementById("toggleAddStudentBtn").addEventListener("click", () => {
+          document.getElementById("newStudentName").value = "";
+          document.getElementById("newStudentParent").value = "";
+          addStudentModal.classList.remove("hidden");
+        });
+        document.getElementById("closeAddStudentBtn").addEventListener("click", () => addStudentModal.classList.add("hidden"));
+        document.getElementById("cancelAddStudentBtn").addEventListener("click", () => addStudentModal.classList.add("hidden"));
+        document.getElementById("addStudentForm").addEventListener("submit", e => {
+          e.preventDefault();
+          const sName = document.getElementById("newStudentName").value.trim();
+          const pName = document.getElementById("newStudentParent").value.trim();
+          if (!sName || !pName) return;
+          if (state.students.some(s => s.name.toLowerCase() === sName.toLowerCase())) {
+            showToast("That student already exists.", "error");
+            return;
+          }
+          state.students.push({ name: sName, parent: pName });
+          state.selectedStudent = sName;
+          document.getElementById("selectedStudentInput").value = sName;
+          addStudentModal.classList.add("hidden");
+          saveSettingsToStorage();
+          renderAll();
+          showToast(`Added ${sName} (Parent: ${pName})!`);
+        });
+
+        document.getElementById("closeEditSessionBtn").addEventListener("click", closeEditSessionModal);
+        document.getElementById("cancelEditSessionBtn").addEventListener("click", closeEditSessionModal);
+        document.getElementById("editSessionForm").addEventListener("submit", handleUpdateSession);
+
+        document.getElementById("closeConfirmModalBtn").addEventListener("click", closeConfirmActionModal);
+        document.getElementById("cancelConfirmActionBtn").addEventListener("click", closeConfirmActionModal);
+        document.getElementById("executeConfirmActionBtn").addEventListener("click", executeConfirmedAction);
+      }
+
+      // Boot
+      loadFromStorage();
+      bindUIEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
