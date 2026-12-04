@@ -155,6 +155,9 @@
   // ---- State --------------------------------------------------------------
   let data = null;            // { fetchedAt, source, headers, rows: [{ _policyNo, ...cells }] }
   let view = { q: '', status: '', due: '', sort: null, dir: 1, hidden: null };
+  // "Due ≤ 30 days" can leave out payers who pay on their own (monthly / auto-debit).
+  let dueOpts = { noMonthly: false, noAuto: false };
+  try { Object.assign(dueOpts, JSON.parse(store.get('localStorage', 'ep.dueOpts') || '{}')); } catch {}
 
   $('agentNo').value = store.get('localStorage', 'ep.agentNo') || '';
   $('keep').value = store.get('localStorage', 'ep.keep') || 'local';
@@ -327,6 +330,13 @@
   const isNumCol = h => /amount|premium|sum|value|\(rm\)/i.test(h) && !/date|mode|method|type/i.test(h);
   const statusCol = () => data.headers.find(h => /^status$/i.test(h));
   const dueCol = () => data.headers.find(h => /premium due date/i.test(h)) || data.headers.find(h => /due date/i.test(h));
+  const modeCol = () => data.headers.find(h => /payment\s*mode|^mode$|frequency/i.test(h));
+  const methodCol = () => data.headers.find(h => /payment\s*method|^method$/i.test(h));
+  const isMonthly = row => { const c = modeCol(); return !!c && /month|^m$|^12$/i.test(norm(row[c])); };
+  // Card, auto debit, direct debit, GIRO, standing instruction, salary/payroll deduction.
+  const AUTO_PAY = /auto|debit|direct|card|giro|standing|deduct|salary|payroll|\bsi\b|\bcc\b|\bdd\b|\bada\b/i;
+  const isAutoPay = row => { const c = methodCol(); return !!c && AUTO_PAY.test(norm(row[c])); };
+  const skipSoon = row => (dueOpts.noMonthly && isMonthly(row)) || (dueOpts.noAuto && isAutoPay(row));
   const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 
   const inForce = row => { const sc = statusCol(); return !sc || /^in\s*force/i.test(row[sc] || ''); };
@@ -342,7 +352,7 @@
     const d = parseDate(row[c]); if (!d) return '';
     const diff = (d - today()) / 864e5;
     if (diff < 0) return 'overdue';
-    if (diff <= DUE_SOON_DAYS) return 'soon';
+    if (diff <= DUE_SOON_DAYS) return skipSoon(row) ? '' : 'soon';
     return '';
   }
 
@@ -401,6 +411,17 @@
       tiles += `<div class="tile click ${view.due === 'overdue' ? 'active' : ''}" data-due="overdue"><div class="k">In force · due date passed</div><div class="v" style="color:var(--bad)">${over}</div></div>`;
     }
 
+    // Options for the "due ≤ 30 days" count
+    let dueBar = '';
+    if (dueCol() && (modeCol() || methodCol())) {
+      const autoVals = methodCol() ? [...new Set(data.rows.filter(isAutoPay).map(r => norm(r[methodCol()])))].sort() : [];
+      dueBar = `<div class="bar"><span style="color:var(--muted);font-size:13px">Due ≤ ${DUE_SOON_DAYS} days:</span>` +
+        (modeCol() ? `<label><input type="checkbox" id="dueNoMonthly" ${dueOpts.noMonthly ? 'checked' : ''}> Leave out monthly payers</label>` : '') +
+        (methodCol() ? `<label><input type="checkbox" id="dueNoAuto" ${dueOpts.noAuto ? 'checked' : ''}> Leave out auto-debit / card payers</label>` +
+          `<span class="foot" style="margin:0">Treated as auto-pay: ${autoVals.length ? autoVals.map(esc).join(', ') : 'none found'}</span>` : '') +
+        `</div>`;
+    }
+
     // Status chips
     let chips = '';
     if (sc) {
@@ -441,6 +462,7 @@
 
     el.innerHTML = `
       <div class="tiles">${tiles}</div>
+      ${dueBar}
       ${chips}
       <div class="bar">
         <input type="search" id="q" placeholder="Search name, policy no, plan…" value="${esc(view.q)}" style="flex:1;min-width:200px">
@@ -452,6 +474,10 @@
 
     // Wire up
     el.querySelectorAll('[data-due]').forEach(t => t.onclick = () => { view.due = view.due === t.dataset.due ? '' : t.dataset.due; render(); });
+    [['dueNoMonthly', 'noMonthly'], ['dueNoAuto', 'noAuto']].forEach(([id, k]) => {
+      const cb = $(id); if (!cb) return;
+      cb.onchange = () => { dueOpts[k] = cb.checked; store.set('localStorage', 'ep.dueOpts', JSON.stringify(dueOpts)); render(); };
+    });
     el.querySelectorAll('[data-status]').forEach(c => c.onclick = () => { view.status = c.dataset.status; render(); });
     el.querySelectorAll('th[data-sort]').forEach(th => th.onclick = () => {
       const h = th.dataset.sort; view.dir = view.sort === h ? -view.dir : 1; view.sort = h; render();
@@ -512,7 +538,9 @@
   const DIR = '/ePartner3/web/jsp/dcms_online/';
   const FORM_PATH = DIR + 'Enquiry%20on%20Agent%20Production.jsp';
   const POST_PATH = DIR + 'processing.jsp';
-  const DATA_KEY = 'ep.dcms.v1';
+  const DATA_KEY = 'ep.dcms.v2';        // list of saved searches
+  const OLD_KEY = 'ep.dcms.v1';
+  const KEEP_DAYS = 30;
   const FALLBACK_VIEWS = [{ value: '3810138', label: 'Dc Rep Contest' }];
   const WANT = [{ cb: 'dV1', re: /contest/i }, { cb: 'dV2', re: /maint|promotion/i }];
 
@@ -527,7 +555,8 @@
   const pad = n => String(n).padStart(2, '0');
   const isoToDmy = iso => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
 
-  let data = null;
+  let data = null;          // the search currently shown
+  let history = [];         // all saved searches, newest first
   let showZeroCols = false;
 
   // Default periods: 1 Jan this year → today
@@ -536,12 +565,23 @@
   $('dEnd').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   $('dStart').addEventListener('change', e => store.set('localStorage', 'ep.dStart', e.target.value));
 
-  try { data = JSON.parse(store.get('sessionStorage', DATA_KEY) || store.get('localStorage', DATA_KEY) || 'null'); } catch { data = null; }
+  try { history = JSON.parse(store.get('sessionStorage', DATA_KEY) || store.get('localStorage', DATA_KEY) || '[]'); } catch { history = []; }
+  if (!Array.isArray(history)) history = [];
+  try { const old = JSON.parse(store.get('localStorage', OLD_KEY) || 'null'); if (old && old.results) history.push(old); } catch {}
+  store.del('localStorage', OLD_KEY); store.del('sessionStorage', OLD_KEY);
+  prune();
+  data = history[0] || null;
+
+  function prune() {
+    const cutoff = Date.now() - KEEP_DAYS * 864e5;
+    history = history.filter(h => h && h.results && new Date(h.fetchedAt).getTime() >= cutoff)
+      .sort((a, b) => new Date(b.fetchedAt) - new Date(a.fetchedAt));
+  }
 
   $('btnDcms').addEventListener('click', update);
   $('btnClear').addEventListener('click', () => {
     store.del('localStorage', DATA_KEY); store.del('sessionStorage', DATA_KEY);
-    data = null; render(); flash('DCMS data cleared from this browser.', 'ok');
+    history = []; data = null; render(); flash('All saved DCMS searches cleared from this browser.', 'ok');
   });
   $('keep').addEventListener('change', () => { if (data) save(); });
 
@@ -631,8 +671,10 @@
         results.push({ view: view.label, ...parsed });
       }
 
-      data = { fetchedAt: new Date().toISOString(), agentNo, start: $('dStart').value, end, results };
-      save(); render();
+      data = { id: String(Date.now()), fetchedAt: new Date().toISOString(), agentNo, start: $('dStart').value, end, results };
+      // Same period searched again → keep only the newest copy of it
+      history = [data, ...history.filter(h => !(h.start === data.start && h.end === data.end && h.agentNo === agentNo))];
+      prune(); save(); render();
       flash('DCMS updated: ' + results.map(r => r.view).join(' and ') + '.', 'ok');
     } catch (err) {
       const code = err && err.message;
@@ -731,6 +773,7 @@
 
   // ---- Parse the results (plain-text report or table) ----
   const NUM = /^\(?-?[\d,]*\.?\d+\)?$/;
+  const CODE = /^[A-Z][A-Z0-9_+&\/\-]*$/;   // e.g. FYLP_GSR, MFY+GSR10C, PFYLP+GSRC
   const toNum = s => { const neg = /^\(.*\)$/.test(s) || s.startsWith('-'); const n = parseFloat(s.replace(/[(),\-]/g, '')); return neg ? -n : n; };
 
   function parseDcms(html) {
@@ -746,7 +789,7 @@
       const all = [...tr.closest('table').rows];
       for (const r of all.slice(all.indexOf(tr) + 1)) {
         const v = [...r.children].filter(c => /^T[DH]$/.test(c.tagName)).map(c => norm(c.textContent));
-        const ci = v.findIndex((x, i) => /^[A-Z][A-Z0-9_]*$/.test(x) && v.slice(i + 1).filter(Boolean).every(y => NUM.test(y)) && v.slice(i + 1).some(Boolean));
+        const ci = v.findIndex((x, i) => CODE.test(x) && v.slice(i + 1).filter(Boolean).every(y => NUM.test(y)) && v.slice(i + 1).some(Boolean));
         if (ci < 0) continue;
         const left = v.slice(0, ci).filter(Boolean).join(' ');
         if (left) block = left;
@@ -767,11 +810,10 @@
     for (const line of lines.slice(hi + 1)) {
       const t = line.trim().split(/\s+/).filter(Boolean);
       if (!t.length) continue;
-      const ci = t.findIndex((x, i) => /^[A-Z][A-Z0-9_]*$/.test(x) && i < t.length - 1 && t.slice(i + 1).every(y => NUM.test(y)));
+      const ci = t.findIndex((x, i) => CODE.test(x) && i < t.length - 1 && t.slice(i + 1).every(y => NUM.test(y)));
       if (ci < 0) {
         // A line with only left-hand info (e.g. dates under the position)
         if (t.every(x => /^\d{1,2}-[A-Za-z]{3}-\d{4}$/.test(x) || /^[A-Z]{2,5}$/.test(x)) && t.length <= 3) { blockParts.push(t.join(' ')); continue; }
-        if (rows.length && /[A-Za-z]{4,}/.test(line) && !NUM.test(t[0])) { if (rows.length > 3) break; }
         continue;
       }
       const left = t.slice(0, ci);
@@ -828,7 +870,7 @@
   function save() {
     const area = $('keep').value === 'session' ? 'sessionStorage' : 'localStorage';
     store.del(area === 'localStorage' ? 'sessionStorage' : 'localStorage', DATA_KEY);
-    store.set(area, DATA_KEY, JSON.stringify(data));
+    if (!store.set(area, DATA_KEY, JSON.stringify(history))) flash('This browser would not save the search; it will be gone when you leave the page.', 'info');
   }
 
   function flash(text, kind) { const m = $('dmsg'); m.textContent = text; m.className = 'show ' + kind; }
@@ -843,8 +885,13 @@
       el.innerHTML = '<div class="tablewrap"><div class="empty">No DCMS data yet.<br>Log in to ePartner in another tab, choose the period above, then click <b>Update DCMS</b>.</div></div>';
       return;
     }
-    $('dsub').textContent = 'Last updated ' + new Date(data.fetchedAt).toLocaleString() + ' · period ' + dmy(data.start) + ' – ' + dmy(data.end) + ' · stored in this browser only';
-    let html = `<div class="bar"><label><input type="checkbox" id="dZero" ${showZeroCols ? 'checked' : ''}> Show columns that are all zero</label><span class="spacer"></span><button id="dCsv">Export CSV</button></div>`;
+    $('dsub').textContent = 'Showing period ' + dmy(data.start) + ' – ' + dmy(data.end) + ' · pulled ' + new Date(data.fetchedAt).toLocaleString() + ' · stored in this browser only';
+    const when = h => new Date(h.fetchedAt).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    let html = `<div class="bar"><label for="dHist">Saved searches (${history.length})</label>
+      <select id="dHist" style="flex:1;min-width:240px">${history.map(h => `<option value="${esc(h.id || h.fetchedAt)}" ${h === data ? 'selected' : ''}>${esc(dmy(h.start))} – ${esc(dmy(h.end))} · pulled ${esc(when(h))}</option>`).join('')}</select>
+      <button id="dDel">Delete this search</button>
+      <span class="foot" style="margin:0">Kept for ${KEEP_DAYS} days, or until you click Clear.</span></div>
+      <div class="bar"><label><input type="checkbox" id="dZero" ${showZeroCols ? 'checked' : ''}> Show columns that are all zero</label><span class="spacer"></span><button id="dCsv">Export CSV</button></div>`;
     const profile = (data.results[0] && data.results[0].profile) || [];
     if (profile.length) html += `<div class="kv">${profile.map(p => `<span>${esc(p.k)}: <b>${esc(p.v)}</b></span>`).join('')}</div>`;
 
@@ -864,6 +911,11 @@
     }
     el.innerHTML = html;
     $('dZero').onchange = e => { showZeroCols = e.target.checked; render(); };
+    $('dHist').onchange = e => { data = history.find(h => (h.id || h.fetchedAt) === e.target.value) || data; render(); };
+    $('dDel').onclick = () => {
+      history = history.filter(h => h !== data); data = history[0] || null; save(); render();
+      flash('Search deleted.', 'ok');
+    };
     $('dCsv').onclick = exportCsv;
   }
 
@@ -877,10 +929,10 @@
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + out.join('\r\n')], { type: 'text/csv' }));
-    a.download = 'dcms-' + data.end + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    a.download = 'dcms-' + data.start + '-to-' + data.end + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  try { render(); } catch (e) { console.error(e); data = null; store.del('localStorage', DATA_KEY); store.del('sessionStorage', DATA_KEY); render(); }
+  try { render(); } catch (e) { console.error(e); data = null; history = []; store.del('localStorage', DATA_KEY); store.del('sessionStorage', DATA_KEY); render(); }
 })();
 </script>
 </body>
